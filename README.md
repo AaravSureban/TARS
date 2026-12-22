@@ -3,8 +3,6 @@
 STM32G071 custom PCB driving a linear actuator (DRV8876) and two FEETECH STS3215 servos,
 with a VL53L1X ToF sensor that stops the robot at 120 mm.
 
-Built by Aarav Sureban and Nikhil Kanchi.
-
 <img src="docs/report/photos/robot_front.jpg" alt="TARS robot" width="350">
 
 - [Final report](docs/report/TARS_ECE395_Final_Report.pdf)
