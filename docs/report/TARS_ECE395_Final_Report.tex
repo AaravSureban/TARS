@@ -1,0 +1,352 @@
+% Build: run "python build.py" in this folder.
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=0.75in,footskip=0.35in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,amsmath}
+% The 11pt class option is really 10.95pt, so set normal text to exactly 11pt
+\makeatletter\renewcommand\normalsize{\@setfontsize\normalsize{11}{13.6}%
+ \abovedisplayskip 8pt plus 2pt minus 4pt\belowdisplayskip\abovedisplayskip
+ \abovedisplayshortskip 0pt plus 3pt\belowdisplayshortskip 5pt plus 2pt minus 3pt}\makeatother
+\DeclareMathSizes{11}{11}{8}{6}\normalsize
+\usepackage{textcomp,graphicx,xcolor,tikz,booktabs,tabularx,array,float,caption,subcaption,enumitem,listings,microtype,fancyhdr}
+\usepackage[hidelinks]{hyperref}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,calc}
+\setlength{\parindent}{0pt}\setlength{\parskip}{4pt plus 1pt}
+\setlist{nosep,leftmargin=1.4em}
+\captionsetup{font=normalsize,labelfont=bf,skip=3pt}
+\captionsetup[sub]{font=normalsize,skip=2pt}
+\setlength{\headheight}{14pt}
+\pagestyle{fancy}\fancyhf{}\renewcommand{\headrulewidth}{0pt}\cfoot{\thepage}
+\lstset{language=C,basicstyle=\ttfamily\fontsize{6.8}{8}\selectfont,keywordstyle=\color{blue!60!black},commentstyle=\color{green!40!black},
+ frame=single,rulecolor=\color{black!30},backgroundcolor=\color{black!3},breaklines=true,columns=fullflexible,keepspaces=true,
+ captionpos=b,aboveskip=2pt,belowskip=0pt,showstringspaces=false,morekeywords={uint8_t,uint16_t,uint32_t}}
+\newcommand{\net}[1]{\texttt{\detokenize{#1}}}
+\usepackage{titlesec}
+\usepackage{placeins}
+\renewcommand{\topfraction}{.95}\renewcommand{\bottomfraction}{.9}\renewcommand{\textfraction}{.04}\renewcommand{\floatpagefraction}{.9}
+\setcounter{topnumber}{4}\setcounter{totalnumber}{6}\setlength{\textfloatsep}{8pt}\setlength{\floatsep}{6pt}
+\setlength{\intextsep}{6pt}
+\setcounter{secnumdepth}{2}
+\titleformat{\section}{\Large\bfseries}{\thesection}{8pt}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{8pt}{}
+\titlespacing*{\section}{0pt}{10pt}{3pt}
+\titlespacing*{\subsection}{0pt}{7pt}{2pt}
+\renewcommand{\contentsname}{Table of Contents}
+\input{code.tex}
+\input{crops.tex}
+\newcommand{\layer}[2]{\includegraphics[trim=243bp 119bp 387bp 70bp,clip,#2]{fig/#1.pdf}}
+\tikzset{b/.style={draw,rounded corners=2pt,align=center,font=\sffamily\footnotesize,minimum height=9mm,inner sep=4pt},
+ pw/.style={b,fill=orange!18},lg/.style={b,fill=blue!10},mo/.style={b,fill=green!14},un/.style={b,fill=black!5,dashed},
+ a/.style={-{Latex[length=2mm]},thick},aa/.style={{Latex[length=2mm]}-{Latex[length=2mm]},thick},
+ l/.style={font=\sffamily\scriptsize,fill=white,inner sep=1.5pt},
+ p/.style={draw,align=center,font=\sffamily\scriptsize,fill=blue!6,minimum height=7mm,text width=44mm,inner sep=3pt},
+ d/.style={draw,diamond,aspect=2.4,align=center,font=\sffamily\scriptsize,fill=orange!15,inner sep=1pt},
+ t/.style={draw,rounded corners=9pt,align=center,font=\sffamily\scriptsize,fill=green!15,minimum height=7mm,text width=38mm,inner sep=3pt},
+ e/.style={draw,rounded corners=9pt,align=center,font=\sffamily\scriptsize,fill=red!12,minimum height=7mm,text width=30mm,inner sep=3pt}}
+\renewcommand{\lstlistingname}{Figure}
+\makeatletter\AtBeginDocument{\let\c@lstlisting\c@figure\let\thelstlisting\thefigure}\makeatother
+\begin{document}
+\begin{titlepage}\centering\vspace*{5.2cm}
+{\Huge\bfseries TARS\par}\vspace{6pt}
+Aarav Sureban and Nikhil Kanchi\par\vspace{1cm}
+December 2026\\ECE 395: Advanced Digital Projects Laboratory\\University of Illinois at Urbana-Champaign\par
+\end{titlepage}
+
+\section{Introduction}
+TARS is the robot from \textit{Interstellar} that is shaped like a set of slabs. For this project we built a small version that walks by shifting its weight between its center body and two outer arms. It is moved by one linear actuator and two servos, which are controlled by a PCB we designed around an STM32G071. A time-of-flight (ToF) sensor measures distance through a window in the front plate, and the robot stops when something is within 120~mm. This report covers the schematic, PCB, code and mechanical design, along with what went wrong and what we would tell someone building a similar robot.
+
+\subsection{How the Robot Walks}
+The robot has three parts: a center body and two arms. Both servos sit on a crossbar that slides up and down inside the center body on two rails. The actuator connects the bottom of the body to the crossbar, so it raises or lowers the arms compared to the body and changes which part is holding the weight. In one walking cycle, both arms turn 15\textdegree{} backward, the actuator extends for 3.5~s, both arms turn 15\textdegree{} forward, and the actuator retracts for 3.5~s. The servos face opposite directions, so the left and right servos need opposite commands to turn the same way.
+\begin{figure}[!htb]\centering
+\begin{subfigure}[b]{0.32\linewidth}\centering \includegraphics[width=\linewidth]{photos/robot_front.jpg}\caption{Finished robot}\end{subfigure}\hfill
+\begin{subfigure}[b]{0.32\linewidth}\centering \includegraphics[width=\linewidth]{photos/robot_inside.jpg}\caption{Inside of the robot}\end{subfigure}\hfill
+\begin{subfigure}[b]{0.335\linewidth}\centering \includegraphics[width=\linewidth]{fig/r_open.png}\caption{CAD model without covers}\end{subfigure}
+\caption{The robot. The orange part in (b) and (c) is the crossbar, with the actuator below it.}\end{figure}
+
+\subsection{System Architecture}
+\begin{figure}[!htb]\centering\resizebox{0.76\linewidth}{!}{\begin{tikzpicture}
+\node[lg,minimum width=34mm,minimum height=64mm] (mcu) at (0,0) {\textbf{STM32G071RBT6}\\[2pt]16~MHz HSI\\TIM3 PWM\\USART1, USART2\\I2C1, GPIO};
+\node[mo,minimum width=32mm] (drv) at (6.2,2.3) {DRV8876\\motor driver};
+\node[mo,minimum width=28mm] (act) at (10.4,2.3) {FIT0805\\linear actuator};
+\node[mo,minimum width=32mm,minimum height=22mm] (ifc) at (6.2,-.1) {Servo interface\\2G125 + MOSFETs\\TLV9032};
+\node[mo,minimum width=28mm] (s1) at (10.4,.5) {Left STS3215};
+\node[mo,minimum width=28mm] (s2) at (10.4,-.7) {Right STS3215};
+\node[un,minimum width=32mm] (lim) at (6.2,-2.4) {Limit inputs\\2 $\times$ VOS628A};
+\node[lg,minimum width=28mm] (tof) at (-5,2.4) {VL53L1X ToF};
+\node[un,minimum width=28mm] (imu) at (-5,1) {BMI270 IMU};
+\node[un,minimum width=28mm] (mag) at (-5,-.5) {MMC5983MA\\magnetometer};
+\node[un,minimum width=28mm] (usb) at (-5,-2.3) {CP2102N\\USB-UART};
+\draw[a] ([yshift=2mm]mcu.east|-drv.center)--node[l,above]{PWM, DIR, SLEEP}([yshift=2mm]drv.west);
+\draw[a] ([yshift=-2mm]drv.west)--node[l,below]{FAULT}([yshift=-2mm]mcu.east|-drv.center);
+\draw[a] (drv)--(act);
+\draw[aa] (mcu.east|-ifc)--node[l,above]{2 $\times$ UART, 1~Mbps}(ifc);
+\draw[aa] (ifc.east|-s1)--(s1);\draw[aa] (ifc.east|-s2)--(s2);\draw[a,dashed] (lim)--(mcu.east|-lim);
+\draw[aa] (tof)--node[l,above]{I2C}(tof-|mcu.west);\draw[aa,dashed] (imu)--node[l,above]{I2C}(imu-|mcu.west);\draw[aa,dashed] (mag)--node[l,above]{I2C}(mag-|mcu.west);
+\draw[aa,dashed] (usb)--node[l,above]{UART}(usb-|mcu.west);
+\end{tikzpicture}}\caption{System block diagram. Dashed blocks are in the design but not used by the final firmware.}\end{figure}
+The STM32 sends speed (PWM) and direction signals to the motor driver, talks to each servo over its own UART, and reads the ToF sensor over I2C.
+
+\section{Mechanical Design}
+The body, arms and crossbar are 3D printed. The center body holds two 150~mm MGN12 rails, and the crossbar bolts to the MGN12H carriages that slide on them. The crossbar holds one servo on each end under a removable cap, and each arm bolts to its servo, so the arms can move up and down with the crossbar and also rotate. The actuator is held by a 4~mm pin at each end so that it only pushes and pulls, while the rails handle any sideways force. Our first idea used five actuators, but we changed to one actuator and two servos because it needs fewer drivers and less wiring. The front plate is 151.5~mm $\times$ 207.5~mm $\times$ 2.5~mm with a window for the ToF sensor, and the PCB has four 3.2~mm mounting holes for M3 screws.
+
+\section{Electronics}
+
+
+\subsection{Power Path}
+\begin{figure}[!htb]\centering\resizebox{0.6\linewidth}{!}{\begin{tikzpicture}[node distance=6mm and 7mm]
+\node[pw] (bat) {2S battery\\J5};\node[pw,right=of bat] (f) {F2\\main fuse};\node[pw,right=of f] (q) {Q1 SI4425\\reverse polarity};\node[pw,right=of q] (sw) {J7\\switch};\node[pw,right=of sw] (vb) {VBAT\_IN};
+\node[pw,minimum width=32mm] (b6) at ($(sw)+(0,-2.2)$) {U7 TPS56837\\6~V motor buck};
+\node[pw,minimum width=32mm] (b3) at ($(sw)+(0,-4.2)$) {U4 AP63203\\3.3~V logic buck};
+\node[mo,minimum width=50mm] (dr) at ($(b6)+(-7.2,.65)$) {DRV8876 $\rightarrow$ actuator};
+\node[mo,minimum width=50mm] (sv) at ($(b6)+(-7.2,-.65)$) {F3, F4 (3~A each) $\rightarrow$ servos};
+\node[lg,minimum width=50mm] (lo) at ($(b3)+(-7.2,0)$) {STM32, sensors, servo interface};
+\draw[a] (bat)--(f);\draw[a] (f)--(q);\draw[a] (q)--(sw);\draw[a] (sw)--(vb);
+\draw[a] (vb.south)|-(b6.east);\draw[a] (vb.south)|-(b3.east);
+\draw[a] (b6.west)--++(-9mm,0)|-(dr.east);\draw[a] (b6.west)--++(-9mm,0)|-(sv.east);\draw[a] (b3)--(lo);
+\end{tikzpicture}}\caption{Power block diagram.}\end{figure}
+The board is designed to run from a 2S battery, but we only ran it from a bench power supply. The power goes through a fuse, a MOSFET that protects against a backward battery, and a power switch. Two buck converters then lower the voltage, with one making 3.3~V for the chips and the other making 6~V for the motors. We designed it for a 2S battery instead of a 6~V battery because a buck converter needs its input to stay higher than its output, even as the battery drains.
+
+\subsection{Parts List}
+Table~\ref{tab:parts} lists the main parts. The schematic is one large sheet split into blocks. The next few figures show each block, and the full-size version is in the zip file at \net{hardware/tars_schematic.pdf}.
+
+\begin{table}[!htb]\centering
+\begin{tabularx}{\linewidth}{ll>{\raggedright\arraybackslash}X}\toprule
+Ref & Part & Purpose\\\midrule
+U1 & STM32G071RBT6 & Microcontroller, LQFP64\\
+U2 & DRV8876PWPR & Motor driver for the linear actuator\\
+U3 & VL53L1CXV0FY/1 & ToF distance sensor, on the back of the board\\
+U4, L1 & AP63203WU-7, 3.9 \textmu H & 3.3~V buck converter\\
+U7, L2 & TPS56837RPAR, 4.7 \textmu H & 6~V buck converter\\
+U10, Q2, Q3 & SN74LVC2G125, DMG1012T & Send signals to the servos\\
+U11 & TLV9032 & Reads signals from the servos\\
+Q1 & SI4425DDY & MOSFET that protects against a backward battery\\
+U5, U8 & BMI270, MMC5983MA & Motion sensor and magnetometer (not used, U8 not soldered)\\
+U6 & CP2102N & USB to serial chip (not used by the final firmware)\\
+U21, U22 & VOS628A & Isolated limit switch inputs (not soldered)\\
+Off board & FIT0805 & 6~V linear actuator, 50~mm stroke\\
+Off board & 2 $\times$ FEETECH STS3215 & Servos, one per arm\\\bottomrule
+\end{tabularx}
+\caption{Main parts. The full parts list is in \texttt{hardware/bom}.}\label{tab:parts}\end{table}
+
+\subsection{Power Supplies}
+The battery plugs into J5 and goes through a fuse (F2). The design uses a 10~A fuse, but we realized our board wouldn't get close to 10~A, so we used a 3~A fuse to be safer. Q1 is the MOSFET that protects the board, which turns on when the battery is connected the right way and stays off if it is backward. J7 is for a power switch, but we couldn't find a good place to mount one inside the robot, so we connected the two pins with a wire and turned the power on from the bench supply. Both J7 pins are on the positive side, so neither one is ground. R28 and R29 lower the battery voltage by about 3.1 times so the STM32 could read it on PA5, although the code does not use this yet.
+
+The AP63203 always outputs 3.3~V, so it doesn't need resistors to set its voltage. It uses a 3.9 \textmu H inductor, 22 \textmu F input and output capacitors, and a 100 nF capacitor (C5). The TPS56837 makes the 6~V for the actuator and servos, and its output is set by two resistors:
+\[V_{OUT}=0.6\text{ V}\times\left(1+\frac{R_{13}}{R_{14}}\right)=0.6\text{ V}\times\left(1+\frac{100\text{ k}\Omega}{11.1\text{ k}\Omega}\right)\approx 6.0\text{ V}\]
+R26 and R27 turn the 6~V supply off when the battery gets too low. With R26 at 39.2 k$\Omega$ and R27 at 7.5 k$\Omega$, it should turn on at about 7.3~V and off at about 6.5~V.
+
+\begin{figure}[!htbp]\centering
+\begin{subfigure}[c]{0.51\linewidth}\centering \schbatt{width=\linewidth}\caption{Battery input and protection}\end{subfigure}\hfill
+\begin{subfigure}[c]{0.47\linewidth}\centering \schlogic{width=\linewidth}\caption{3.3~V supply}\end{subfigure}\\[8pt]
+\begin{subfigure}[c]{0.6\linewidth}\centering \schmotor{width=\linewidth}\caption{6~V motor supply}\end{subfigure}
+\caption{Power schematics.}\end{figure}
+
+\subsection{Microcontroller and Sensors}
+The STM32 runs from 3.3~V, with 100 nF and 10 \textmu F capacitors close to it to keep the voltage steady. J1 connects to the ST-LINK for programming. The reset pin has a 10 k$\Omega$ pull-up, a 100 nF capacitor and a button, and the I2C lines have 4.7 k$\Omega$ pull-ups. We didn't add a crystal because the clock inside the STM32 is accurate enough for this project.
+
+All three sensors share one I2C bus. The VL53L1X ToF sensor is at address 0x29, and it is the only surface-mount part on the back of the board because it has to face the window in the front plate. The BMI270 motion sensor and MMC5983MA magnetometer were added to the design for balance and heading, but the final code only uses the ToF sensor. We left the magnetometer off because the robot doesn't move around enough to need a heading. In the layout, we kept traces away from under it and put it far from the battery input, since current can affect its readings.
+
+\begin{figure}[!htbp]\centering
+\schctrl{width=0.85\linewidth}
+\caption{Microcontroller, SWD, reset and LED schematic.}\end{figure}
+
+\subsection{Linear Actuator Driver}
+The PMODE pin is connected to ground so that one pin sets the direction (\net{ACT_DIR}) and another sets the speed (\net{ACT_PWM}). When the PWM is 0 and the driver is awake, it brakes the motor. \net{ACT_SLEEP_N} is pulled low so the driver stays asleep until the code wakes it, and \net{ACT_FAULT_N} goes low if the driver detects a problem.
+
+The schematic shows a DRV8874, but we used a DRV8876, which fits the same pads. The two chips measure current differently, so we also had to change R22, which sets the current limit, by putting 1 k$\Omega$ and 4.7 k$\Omega$ in parallel to get about 825 $\Omega$. With \net{ACT_VREF} designed to be 1.65~V and a gain of 1000 \textmu A/A for the DRV8876, the limit is about 2~A:
+\[I_{TRIP}=\frac{V_{REF}}{R_{IPROPI}\times A_{IPROPI}}=\frac{1.65\text{ V}}{825\ \Omega\times 1000\ \text{\textmu A/A}}=2.0\text{ A}\]
+
+\subsection{Servo Interface}
+Each servo sends and receives on one wire. Since the STM32 uses 3.3~V and the servos use 6~V, there is a circuit between them.
+To send, the STM32 goes through a buffer (U10) that turns a MOSFET (Q2 or Q3) on and off. The MOSFET pulls the wire low when it is on, and 2.2 k$\Omega$ and 3.3 k$\Omega$ resistors hold the wire at about 3.5~V when it is off. Each buffer also has an enable pin that is off by default, so nothing is sent while the STM32 is in reset. To receive, the wire goes through two resistors into a comparator (U11), which decides if the signal is high or low. The switching point is about 1.1~V on the wire and is set by R54 and R55.
+
+The MOSFET flips the signal, so highs become lows, and we fixed this in the code with the UART's TXINV setting, which flips it back. Each servo has its own UART and its own copy of this circuit. F3 and F4 are 3~A fuses, one for each servo, and C19 is a large 47 \textmu F capacitor that helps keep the 6~V supply steady.
+
+
+\begin{figure}[!htbp]\centering
+\begin{minipage}[c]{.44\linewidth}\centering\begin{subfigure}[c]{1\linewidth}\centering \schsens{width=\linewidth}\caption{Motion sensor (U5) and ToF sensor (U3)}\end{subfigure}\end{minipage}\hfill
+\begin{minipage}[c]{.54\linewidth}\centering\begin{subfigure}[c]{1\linewidth}\centering \schmag{width=\linewidth}\caption{Magnetometer}\end{subfigure}\\[10pt]
+\begin{subfigure}[c]{1\linewidth}\centering \schact{width=\linewidth}\caption{Linear actuator driver}\end{subfigure}\end{minipage}
+\caption{Sensor and linear actuator schematics.}\end{figure}
+
+\begin{figure}[!htbp]\centering
+\schuart{width=0.98\linewidth}
+\caption{Servo transmit and receive schematic.}\end{figure}
+
+\subsection{USB, Limit Switches and Servo Power}
+The USB-C port was added for debugging over serial using a CP2102N chip, and we also debugged through the ST-LINK with Live Expressions in CubeIDE. The USB-C connector broke off during the last week, but we had finished our debugging by then. The limit switch inputs are made for switches that are normally closed, so that a broken wire looks the same as a pressed switch. We left that circuit and J9 empty because the final version runs the actuator for a set time instead of using limit switches.
+
+\begin{figure}[!htbp]\centering
+\schusb{width=0.87\linewidth}
+\caption{USB-C and CP2102N schematic.}\end{figure}
+
+\begin{figure}[!htbp]\centering
+\schlim{width=0.67\linewidth}
+\caption{Limit switch input schematic.}\end{figure}
+
+\begin{figure}[!htbp]\centering
+\begin{subfigure}[c]{0.64\linewidth}\centering \schspow{width=\linewidth}\caption{Servo fuses and connectors}\end{subfigure}\hfill
+\begin{subfigure}[c]{0.28\linewidth}\centering \schscap{width=\linewidth}\caption{6~V capacitors}\end{subfigure}
+\caption{Servo power schematics. Most of the test points are only in the full schematic.}\end{figure}
+
+\subsection{Connectors and Test Points}
+\begin{figure}[!htb]\centering\resizebox{0.8\linewidth}{!}{\begin{tikzpicture}[x=1cm,y=1cm,font=\sffamily\scriptsize]
+\newcommand{\conn}[5]{\begin{scope}[shift={(#1)}]\node[anchor=west,font=\sffamily\footnotesize\bfseries] at (-.1,.75){#2};
+ \draw[rounded corners=2pt,fill=black!6] (0,.4) rectangle (.9,{.4-#3*.6});
+ \foreach \s/\c [count=\i] in {#4}{\draw[fill=\c] (.45,{.7-\i*.6}) circle (.17);\node[right] at (1,{.7-\i*.6}) {\i\ \ \s};}
+ \node[anchor=west,text=black!60,align=left] at (-.1,{.05-#3*.6}){#5};\end{scope}}
+\conn{0,0}{J1 SWD}{5}{3.3~V reference/red!50,SWDIO/white,SWCLK/white,NRST/white,GND/black!70}{2.54~mm header}
+\conn{5,0}{J3 left, J4 right servo}{3}{GND (black)/black!70,6~V fused (red)/red!50,DATA (white)/white}{Molex 0022057035, 2.50~mm}
+\conn{10.3,0}{J9 limit switches}{3}{Upper switch/white,GND/black!70,Lower switch/white}{Phoenix 1711738}
+\conn{0,-4.6}{J2 actuator}{2}{ACT\_M1/blue!25,ACT\_M2/blue!25}{Harwin M20-9960245, 2.54~mm}
+\conn{5,-4.6}{J5 battery}{2}{Battery +/red!50,GND/black!70}{Phoenix 1711725}
+\conn{10.3,-4.6}{J7 power switch}{2}{SWITCH\_FEED/red!50,VBAT\_IN/red!50}{Phoenix 1711725}
+\end{tikzpicture}}\caption{Header and connector pinouts. J6 is a standard USB-C receptacle.}\label{fig:conn}\end{figure}
+The board has separate connectors for programming, the actuator, the servos, the limit switches and power, and their pinouts are shown in Figure~\ref{fig:conn}. J5 (battery) and J7 (power switch) use the same type of connector and sit next to each other, so they are easy to mix up, and J7 doesn't have a ground pin. We also added 52 labeled test points so we could measure signals on the board. The most useful ones are TP3 (3.3~V), TP5 (6~V), TP51 (ground), TP41 (reset, 3.3~V), TP8 (\net{ACT_FAULT_N}, 3.3~V when there is no fault) and TP19 (actuator PWM), and the full list is in \net{hardware/testpoint_map.csv}.
+
+\FloatBarrier
+\section{PCB Layout}
+The board is 73.7~mm $\times$ 142.2~mm with two layers. It is 1.6~mm thick and uses 2 oz copper, which is thicker than normal, to handle the motor current. Both layers have large ground areas connected by vias, and the final board passes KiCad's design rule check with 0 errors and 0 unconnected nets. We put the connectors along the edges so the wires don't cross the board. The power parts are on the lower half, while the STM32 and sensors are on the upper half, away from the electrical noise. The capacitors and inductor for each buck converter are close to its chip. Signal traces are 0.2~mm wide, 3.3~V traces are 0.5~mm, actuator traces are 1~mm and servo power traces are 1.5~mm, while the 6~V and battery connections are mostly wide copper areas. Vias are 0.6~mm with a 0.3~mm hole.
+
+\begin{figure}[!htb]\centering
+\begin{minipage}[c]{0.46\linewidth}\centering
+\begin{subfigure}{\linewidth}\centering \includegraphics[width=\linewidth]{fig/board3d_user.png}\caption{3D model}\end{subfigure}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.49\linewidth}\centering
+\begin{subfigure}[t]{0.48\linewidth}\centering \layer{fcu}{width=\linewidth}\caption{Front copper}\end{subfigure}\hfill
+\begin{subfigure}[t]{0.48\linewidth}\centering \layer{bcu}{width=\linewidth}\caption{Back copper}\end{subfigure}\\[5pt]
+\begin{subfigure}[t]{\linewidth}\centering \includegraphics[width=\linewidth]{photos/pcb_top.jpg}\caption{Finished board with the wires connected}\end{subfigure}
+\end{minipage}
+\caption{Full PCB layout. The back copper is shown as seen from the front. Some parts, such as L1 and L2, don't have a 3D model, so only their pads show in (a).}\end{figure}
+
+\FloatBarrier
+\section{STM32 Configuration}
+
+
+\subsection{Pins and Peripherals}
+\begin{table}[H]\centering
+\begin{tabularx}{\linewidth}{ll>{\raggedright\arraybackslash}X}\toprule Peripheral & Pins & Settings\\\midrule
+TIM3 CH1 & PA6 (AF1) & Actuator PWM. Prescaler 15, auto-reload 999, PWM mode 1, so 1~kHz with 1000 duty steps\\
+USART1 & PA9, PA10 (AF1) & Left servo, ID 1. 1~Mbps, 8N1, TXINV on\\
+USART2 & PA2, PA3 (AF1) & Right servo, ID 2. Same settings as USART1\\
+I2C1 & PB6, PB7 & ToF sensor. Timing 0x00503D58, 7-bit addressing, analog filter on\\
+GPIO out & PC3, PC5 & Actuator direction and sleep, both low at startup\\
+GPIO out & PA0, PA1 & Servo transmit enables, active low, high at startup\\
+GPIO in & PC4 & Motor driver fault, pull-up on\\
+SysTick & -- & 1~ms tick for \texttt{HAL\_GetTick} and all timeouts\\
+SWD & PA13, PA14 & Programming and Live Expressions\\\bottomrule
+\end{tabularx}\caption{Peripheral configuration.}\end{table}
+The \net{tars.ioc} file only sets up I2C1, SysTick and the interrupts. The timer, both UARTs and the GPIO pins are set up in \net{main.c}, so CubeMX will not create them if the code is generated again. PA9 and PA10 also have USB-C pull-down resistors that are on by default. The code turns them off with the \net{UCPD1_STROBE} bit so they don't affect the left servo's UART.
+
+\begin{figure}[!htb]\centering\resizebox{.47\linewidth}{!}{\input{pinout.tex}}
+\caption{STM32 pinout. Green pins are used by the final firmware or for programming, orange pins are power, and blue pins are connected on the PCB but not used by the firmware.}\end{figure}
+
+\subsection{Clock}
+Everything runs from the 16~MHz clock inside the STM32. The robot moves slowly, so it doesn't need a faster clock, and 16~MHz also divides evenly to the 1~Mbps that the servos use.
+\begin{figure}[!htb]\centering\resizebox{0.85\linewidth}{!}{\begin{tikzpicture}[node distance=5mm and 9mm]
+\node[lg] (h) {HSI\\16~MHz};\node[lg,right=of h] (m) {SYSCLK mux\\HSI selected};\node[lg,right=of m] (hc) {AHB /1\\HCLK 16~MHz};\node[lg,right=of hc] (pc) {APB /1\\PCLK1 16~MHz};
+\node[b,minimum width=58mm] (u) at ($(pc)+(5.6,0)$) {USART1, 2: 16~MHz / 16 = 1~Mbps};\node[b,minimum width=58mm] (t) at ($(u)+(0,1.2)$) {TIM3: 16~MHz / 16 / 1000 = 1~kHz};\node[b,minimum width=58mm] (i) at ($(u)+(0,-1.2)$) {I2C1: about 100~kHz};
+\draw[a] (h)--(m);\draw[a] (m)--(hc);\draw[a] (hc)--(pc);\draw[a] (pc.east)--++(5mm,0)|-(t.west);\draw[a] (pc)--(u);\draw[a] (pc.east)--++(5mm,0)|-(i.west);
+\end{tikzpicture}}\caption{Clock setup.}\end{figure}
+
+\section{Firmware}
+All of our code is in one file, \net{main.c}, which we built with STM32CubeIDE 2.2.0 and the STM32Cube FW\_G0 V1.6.3 library. The program first pulls the actuator all the way in, which we call homing. Then it sets up the sensor and servos and repeats the walking cycle until something tells it to stop. The full code is in the zip file at \net{firmware/tars/Core/Src/main.c}, and the numbers that change how the robot walks are at the top of the file. The \net{firmware/tars} folder opens in STM32CubeIDE as an existing project, and we program the board through an ST-LINK on J1 while it is powered from J5.
+
+\subsection{Program Flow}
+Figure~\ref{fig:cycle} shows the main program and what happens during one walking cycle.
+
+\begin{figure}[!htb]\centering
+\begin{subfigure}[c]{0.43\linewidth}\centering \resizebox{\linewidth}{!}{\begin{tikzpicture}[node distance=5mm and 14mm]
+\node[t] (s) {Reset};\node[p,below=of s] (i) {Clock, GPIO and TIM3 setup, wait 1~s};\node[p,below=of i] (h) {Wake driver, retract actuator for 10~s};
+\node[p,below=of h] (c) {Set up I2C1, USART1, USART2};\node[d,below=of c] (tf) {ToF started?};\node[p,below=of tf] (sv) {Find each servo, set step mode};\node[d,below=of sv] (so) {Both servos OK?};
+\node[d,below=of so] (go) {New ToF reading and\\no stop request?};\node[p,below=of go] (w) {Run one walking cycle (right)};\node[d,below=of w] (ok) {Any error?};
+\node[e,right=28mm of go] (st) {Actuator off, save the stop reason, wait for reset};
+\draw[a] (s)--(i);\draw[a] (i)--(h);\draw[a] (h)--(c);\draw[a] (c)--(tf);\draw[a] (tf)--node[l,right=2pt,fill=none]{yes}(sv);\draw[a] (sv)--(so);\draw[a] (so)--node[l,right=2pt,fill=none]{yes}(go);\draw[a] (go)--node[l,right=2pt,fill=none]{yes}(w);\draw[a] (w)--(ok);
+\draw[a] (ok.west)--node[l,above]{no}++(-24mm,0)|-(go.west);
+\draw[a] (go)--node[l,above]{no}(st);\draw[a] (tf.east)-|node[l,near start,above]{no}([xshift=7mm]st.north);\draw[a] (so.east)-|node[l,near start,above]{no}([xshift=-7mm]st.north);\draw[a] (ok.east)-|node[l,near start,above]{yes}(st.south);
+\end{tikzpicture}}\caption{Main program}\end{subfigure}\hfill
+\begin{subfigure}[c]{0.55\linewidth}\centering \resizebox{\linewidth}{!}{\begin{tikzpicture}[node distance=5mm and 18mm]
+\node[p] (a) {Arms 15\textdegree{} backward};\node[p,below=of a] (b) {Extend actuator for 3.5~s};\node[p,below=of b] (c) {Arms 15\textdegree{} forward};\node[p,below=of c] (d) {Retract actuator for 3.5~s};\node[p,below=of d] (e) {Wait until both servos report stopped (3~s limit)};
+\draw[a] (a)--(b);\draw[a] (b)--(c);\draw[a] (c)--(d);\draw[a] (d)--(e);
+\node[t,right=26mm of a] (p) {ToF poll, every 25~ms};\node[d,below=of p] (n) {New reading?};\node[d,below=of n] (v) {Valid and\\$\leq$ 120~mm?};\node[e,below=of v] (r) {Request stop};
+\node[d,right=16mm of n] (o) {2~s since\\last reading?};\node[t,text width=20mm] (x) at (o|-v) {Keep going};
+\draw[a] (p)--(n);\draw[a] (n)--node[l,right=2pt,fill=none]{yes}(v);\draw[a] (v)--node[l,right=2pt,fill=none]{yes}(r);\draw[a] (n)--node[l,above]{no}(o);\draw[a] (o)--node[l,right=2pt,fill=none]{no}(x);\draw[a] (v)--node[l,above]{no}(x);
+\draw[a] (o.east)--node[l,above]{yes}++(9mm,0)|-(r.east);
+\coordinate (m) at ($(b.east)+(13mm,0)$);
+\draw[dashed,thick,black!50] (b.east)--(m)|-(p.west);\draw[dashed,thick,black!50] (d.east)-|(m);\node[l,rotate=90] at ($(m)+(0,-8mm)$) {runs during both moves};
+\end{tikzpicture}}\caption{One walking cycle and its ToF check}\end{subfigure}
+\caption{Firmware flowcharts. A driver fault during homing also stops the robot.}\label{fig:cycle}\end{figure}
+
+\subsection{Startup}
+When the board turns on, the code sets up the clock, pins and timer, then waits 1 second for the power to settle while the motor driver and servo outputs stay off. Next it wakes the driver and pulls the actuator in for 10 seconds, so every run starts from the same position. After that it starts I2C and both UARTs, checks that the ToF sensor answers, and starts measuring distance. Last, it finds each servo and puts it in step mode. If the sensor or either servo doesn't answer, the robot doesn't start walking.
+
+\subsection{Walking and Obstacle Stop}
+After setup, the code repeats a loop where it waits for a new distance reading, checks that nothing asked it to stop, and runs one walking cycle. The sensor sends a status number with each reading, and the code only uses the distance if the status is 9, which means valid. If nothing is in range, the status is different and the robot keeps walking, but if the readings stop completely for 2~s, the robot also stops. The robot doesn't stop in the middle of a cycle. It finishes the cycle first so that it always ends with the actuator in and the arms back where they started, which means it can still move a little closer after it sees something. The default sensor settings come from ST's Ultra Lite Driver.
+
+\begin{minipage}[t]{.485\linewidth}\vspace{0pt}\codeWalk{One walking cycle}\end{minipage}\hfill\begin{minipage}[t]{.485\linewidth}\vspace{0pt}\codeAccept{Handling a new ToF reading}\end{minipage}
+
+\subsection{Actuator and Servo Control}
+The actuator can't tell us its position, so every move runs for a set time. Homing takes 10~s, which is longer than the full 50~mm stroke should need. Each move starts at 20\% power and goes up to 100\% over 250~ms so the motor doesn't pull a lot of current at once. While the actuator moves, the code also checks for a driver fault and reads the ToF sensor.
+
+Each message to a servo has two 0xFF bytes, the servo ID, a length, an instruction, the data and a checksum. Because sending and receiving share one wire, the STM32 also hears its own message. To send, the code turns on the buffer, sends the message, and waits until the last bit has left (the TC flag). Then it throws away its own message and turns off the buffer so the servo can answer.
+
+At startup the code looks for each servo at 1~Mbps and tries other speeds if it doesn't answer, then makes sure the servo is in step mode (mode 3). In this mode, each command tells the servo how far to turn from where it is now, and bit 15 sets the direction. One full turn is 4096 counts, so 15\textdegree{} is 171 counts.
+
+\begin{minipage}[t]{.485\linewidth}\vspace{0pt}\codeActLoop{PWM ramp in \texttt{Actuator\_Move}}\end{minipage}\hfill\begin{minipage}[t]{.485\linewidth}\vspace{0pt}\codeTxPart{Half-duplex send in \texttt{Servo\_Transmit}}\end{minipage}
+
+\FloatBarrier
+\section{Testing}
+
+
+\subsection{Running the Robot}
+To run the robot, we connect the actuator to J2, the left servo (ID 1) to J3 and the right servo (ID 2) to J4 while the power is off. We line the arms up with the body by hand, because the servos start from wherever they are, and then power the board through J5 from an 8~V bench supply. After the power turns on, the robot waits 1 second, pulls the actuator in for 10 seconds, sets up the sensor and servos, and starts walking. When something is within 120~mm, it finishes its current cycle and stops, and the reset button starts it again.
+
+\subsection{Testing the Board}
+We soldered and tested the board one section at a time, starting with the STM32 and its programming header and then adding the sensor, power supplies, motor driver and servo circuit. Table~\ref{tab:meas} has what we measured.
+\begin{table}[!htb]\centering
+\begin{tabular}{lll}\toprule Measurement & Expected & Measured\\\midrule
+3.3~V rail (TP3) & 3.3~V & 3.3~V\\ 6~V rail (TP5) & 6.0~V & 6.0~V, lowest about 5.9~V in an actuator test\\ Actuator current, no load, 6~V & -- & 0.06~A\\
+ToF with a hand in front & Valid, status 9 & 105~mm, status 9\\ ToF with nothing in front & No target & Status 4, ignored by the firmware\\\bottomrule
+\end{tabular}\caption{Measurements from testing the board.}\label{tab:meas}\end{table}
+
+\subsection{Startup PWM}
+\begin{figure}[!htb]\centering\includegraphics[width=.42\linewidth]{fig/scope.jpg}
+\caption{Actuator PWM (TP19) at startup, 200~ms per division. After a reset, the output stays off for about 1.1~s, then the power goes up to 100\% over about 250~ms. We only used this picture for timing because we didn't check the voltage scale.}\label{fig:scope}\end{figure}
+Figure~\ref{fig:scope} matches the code. The line drops when we press reset and stays low during the 1~s wait. The shaded part is the 250~ms when the power goes up, where the pulses are too close together to see one by one at this scale. After that, the output stays fully on for the rest of the homing move.
+
+\subsection{Walking}
+Figure~\ref{fig:walk} shows one walking cycle. First the arms turn backward, and then the actuator extends, which lowers the body to the table and lifts the arms. The arms turn forward while they are up, and then the actuator retracts, which puts the arms down and lifts the body again. While we were adjusting the walk, the center body kept landing on its back edge instead of sitting flat. We tried turning the arms more, moving them partway through a stroke, adding pauses, and using longer strokes, but in the end we went back to the simple four-step cycle with 15\textdegree{} arm moves, 3.5~s strokes and no added pauses.
+
+The final version walks, but it is slow because its steps are small, and the reasons for this are explained in the next section. Stopping for obstacles also works, but it isn't shown in Figure~\ref{fig:walk}.
+
+\begin{figure}[!htb]\centering
+\begin{subfigure}[t]{0.275\linewidth}\centering \includegraphics[width=\linewidth]{photos/walk_0.jpg}\caption{Start}\end{subfigure}\hfill
+\begin{subfigure}[t]{0.275\linewidth}\centering \includegraphics[width=\linewidth]{photos/walk_1.jpg}\caption{Arms turn backward}\end{subfigure}\hfill
+\begin{subfigure}[t]{0.275\linewidth}\centering \includegraphics[width=\linewidth]{photos/walk_2.jpg}\caption{Actuator extends}\end{subfigure}\\[4pt]
+\begin{subfigure}[t]{0.275\linewidth}\centering \includegraphics[width=\linewidth]{photos/walk_3.jpg}\caption{Arms turn forward}\end{subfigure}\hspace{.05\linewidth}
+\begin{subfigure}[t]{0.275\linewidth}\centering \includegraphics[width=\linewidth]{photos/walk_4.jpg}\caption{Actuator retracts}\end{subfigure}
+\caption{One walking cycle, taken from a video of the robot. The arm covers are off.}\label{fig:walk}\end{figure}
+
+\FloatBarrier
+\section{Problems We Ran Into}
+Our biggest problem was getting the robot to walk mechanically. The electronics and code could move every part by itself, but that didn't mean the whole robot would walk. The bottoms of the legs didn't have enough friction, so they slid on the floor instead of pushing the robot forward. The middle section is also too wide, so when we tried bigger steps the robot slid out from under itself. Even at full PWM, the actuator is not fast enough for the walking to look natural. For a step to work, the robot has to fall over onto its legs, so the bottoms of the legs needed to be heavier. We tried to fix this by printing new arms with high infill at the bottom, which helped a little bit, but the robot still takes small, slow steps.
+
+We also had some smaller problems with the electronics and code. At first the computer couldn't find the STM32, and the reset pin (NRST) wasn't at 3.3~V, so we went back to only the parts it needs to run (U1, its capacitors, the reset pull-up and J1) and tested those before adding anything else. After that we could program it. The servos also took a few tries, because an early version of the code rejected them when both of their angle limits were 0, which is actually a normal setting that lets the servo turn more than once around. The final code sets the mode it needs and then checks it. At one point the robot also wouldn't home because the code was waiting for a valid distance before it did anything, so it didn't move when nothing was in front of it. We fixed this by homing before the sensor starts.
+
+The board we built is also different from the schematic in a few places. We changed U2 and R22 (see the linear actuator driver section), and we left off C56 because we didn't have a 100 pF capacitor. F2 is a 3~A fuse instead of 10~A, and J7 has a wire instead of a switch. We left off the magnetometer and the limit switch circuit because we didn't need them, and the USB-C connector is missing because it broke off near the end.
+
+\section{Future Work}
+The most important thing to improve is how the robot walks. A narrower middle section, heavier legs and rubber on the bottom of the feet would help it take bigger steps without slipping, and a faster actuator would make the walking look more natural. It would also help to know the actuator's position, since right now each move is timed and the distance changes with the load. This could be done by soldering the limit switch circuit that is already on the PCB, or by using an actuator that reports its position. The \net{ACT_IPROPI} signal on PA4 could also show when the actuator is stuck or has reached the end.
+
+The PCB also has some features that the code doesn't use yet. The BMI270 motion sensor could tell when the body hasn't landed flat so the arms could fix it, and \net{VBAT_SENSE} on PA5 could be used to stop the robot when the battery is too low, which would be needed to run it without a bench supply. Since each servo has its own UART, the code could also move the arms by different amounts to make the robot turn. In the next version of the PCB, we would put the DRV8876 and the correct R22 in the schematic, add test points that a probe can clip onto, and remove the parts we didn't use.
+
+\section{Design Tips for Future Students}
+Build the board in sections and test each one before soldering the next. Start with the STM32, its capacitors, reset and the programming header, and make sure you can program it before moving on. Set the bench supply's voltage and current limit before connecting the board, because if the supply shows CC, it has hit the current limit and the board is getting less voltage than you set. Add plenty of labeled test points with a ground point near each circuit, and use wire loops if there is room. Ours are flat, so we had to hold the probe and ground in place for every measurement. It also helps to order extra small parts and less common values, since we had to leave C56 off because we were missing one capacitor. If you swap a part for a similar one, compare the datasheets first. The DRV8874 and DRV8876 fit the same pads, but they need different current limit resistors.
+
+For the code, test each motor alone with a small program before writing the full sequence, so that if the full program fails, you know the hardware works. If you send and receive on one wire, wait for the UART's TC flag before you stop sending, because the TXE flag comes too early and cuts off the last byte. Most importantly, test the robot on the floor early and leave a lot of time for the mechanical side. Think about the weight, the width of the body and the grip on the floor before printing everything, because those are hard to fix with code later.
+
+\section{Conclusion}
+Overall, we were able to build a working version of TARS that walks and stops for obstacles using a PCB we designed around an STM32. This project taught us a lot about PCB design, from choosing parts and laying out the board to soldering it and testing each section. We also got to write firmware that controls a linear actuator and two servos and reads a distance sensor, which helped us understand the STM32 and its peripherals much better. The hardest part was the mechanical side, and it showed us that good electronics and code can't fully make up for a body that is too wide or legs that don't have enough weight and grip. Although the robot walks slowly and takes small steps, we are happy with how it turned out and feel like it was a great learning experience. It is also a good starting point for a future version with a narrower body, better legs and a faster actuator.
+
+\end{document}

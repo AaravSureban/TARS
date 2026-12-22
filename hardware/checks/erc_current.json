@@ -1,0 +1,38 @@
+{
+    "$schema": "https://schemas.kicad.org/erc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-12-09T22:31:51-0600",
+    "kicad_version": "8.0.5",
+    "sheets": [
+        {
+            "path": "/",
+            "uuid_path": "/6e94e97d-ba40-4bfc-b65c-720db402eb7b",
+            "violations": [
+                {
+                    "description": "Pins of type Power output and Bidirectional are connected",
+                    "items": [
+                        {
+                            "description": "Symbol #FLG02 Pin 1 [Power output, Line]",
+                            "pos": {
+                                "x": 4.7117,
+                                "y": 0.6858
+                            },
+                            "uuid": "db0fa13c-0de1-4cba-b5e6-e4dd285dfeb0"
+                        },
+                        {
+                            "description": "Symbol U5 Pin 1 [SDO, Bidirectional, Line]",
+                            "pos": {
+                                "x": 0.3683,
+                                "y": 2.5654
+                            },
+                            "uuid": "ca307875-22b6-41f9-9967-cf5d00281725"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "pin_to_pin"
+                }
+            ]
+        }
+    ],
+    "source": "tars.kicad_sch"
+}

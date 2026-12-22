@@ -1,0 +1,18 @@
+(version 1)
+# Target: 2-layer FR4, 2 oz copper; minimum trace/space 0.16 mm.
+# USB4110 manufacturer drawing: two ROUND 0.65 mm NPTHs.
+# The two GND lands have 0.15mm less copper at the body-facing end only.
+# Locating hole sizes and lead toe end are unchanged. Hole clearance 0.25mm;
+# perimeter clearance 0.50mm. No internal-slot or hole-clearance exception.
+(rule "2oz component plated-hole annular ring"
+ (condition "A.Type == 'Pad'")
+ (constraint annular_width (min 0.254mm)))
+
+# Guard component-hole/via spacing for conservative fabrication screening.
+(rule "Component hole to drilled hole spacing"
+ (condition "A.Type == 'Pad' || B.Type == 'Pad'")
+ (constraint hole_to_hole (min 0.45mm)))
+
+(rule "Plated component hole to unrelated copper"
+ (condition "A.Pad_Type == 'Through-hole' || B.Pad_Type == 'Through-hole'")
+ (constraint hole_clearance (min 0.28mm)))

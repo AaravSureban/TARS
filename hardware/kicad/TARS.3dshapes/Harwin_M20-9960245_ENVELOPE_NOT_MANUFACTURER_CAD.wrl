@@ -1,0 +1,26 @@
+#VRML V2.0 utf8
+# Dimensioned housing envelope from Harwin DRG-00475 and product dimensions.
+# NOT manufacturer CAD. Pins illustrative; does not model the mated cable or retention.
+# Literal coordinates in mm, converted to KiCad VRML units (0.1 inch).
+Transform {
+ scale 0.3937007874 0.3937007874 0.3937007874
+ children [
+  Transform { translation 3.53 -1.27 1.27 children [
+   Shape { appearance Appearance { material Material { diffuseColor 0.12 0.12 0.12 } }
+    geometry Box { size 2.54 5.08 2.54 } }
+  ] }
+  Transform { translation 5.45 0 1.27 children [
+   Shape { appearance DEF GOLD Appearance { material Material { diffuseColor 0.82 0.65 0.24 } }
+    geometry Box { size 10.9 0.64 0.64 } }
+  ] }
+  Transform { translation 5.45 -2.54 1.27 children [
+   Shape { appearance USE GOLD geometry Box { size 10.9 0.64 0.64 } }
+  ] }
+  Transform { translation 0 0 -0.865 children [
+   Shape { appearance USE GOLD geometry Box { size 0.64 0.64 4.27 } }
+  ] }
+  Transform { translation 0 -2.54 -0.865 children [
+   Shape { appearance USE GOLD geometry Box { size 0.64 0.64 4.27 } }
+  ] }
+ ]
+}

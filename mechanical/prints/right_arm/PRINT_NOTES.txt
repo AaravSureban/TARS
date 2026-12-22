@@ -1,0 +1,86 @@
+TARS - RIGHT ARM, SERVO RETAINING CAP AND OPTIONAL FIT SHIMS
+
+IMPORTANT
+The printed middle crossbar and Downloads/tars.step have NOT been modified.
+The arm/cap are extracted from current tars.step, including the corrected arm
+mounting boss. Only print orientation changes; no scaling or mirrored right arm.
+These are print-preparation files, not proof of a tight fit on the actual print.
+
+WHAT TO PRINT
+1. tars_right_servo_cap.stl: one cap, flat exterior face already on the bed.
+2. Optional shim samples, if needed: start with the 0.2 mm pair. Other pairs are
+   0.4 and 0.6 mm. Each file contains two separate 20 x 8 mm strips.
+3. tars_right_arm.stl: one right arm, closed broad back down and open front up.
+   Its printed orientation measures 50.8 x 200.0 x 85.5 mm.
+STEP alternatives for the arm and cap are also supplied in the same orientation.
+Import either STEP or STL for a given part, not both copies. Units: millimeters.
+
+FASTENERS - DO NOT PRINT THESE
+For ONE right retaining cap, obtain:
+  4 x M3 x 40 mm METAL machine bolts, socket heads matching the CAD reference
+  4 x M3 flat washers
+  4 x M3 standard hex nuts
+The four cap bolts connect the cap to the CROSSBAR around the servo. Do NOT
+drive these long bolts into the servo casing. The M3 x 10 screws you already
+have are for the arm-to-horn connection; they do not span the cap stack.
+The cap-to-nut-top span with the modeled top washer is about 35.27 mm. A 10 mm
+bolt is much too short. A 40 mm bolt gives approximately 2.34 mm tip projection
+past the modeled 2.4 mm standard nut. Actual hardware should be checked.
+No bolt, washer, nut or servo CAD reference is included in the printable STLs.
+Do not substitute printed M3 fasteners for this servo-retaining joint.
+
+BAMBU STUDIO - STARTING SETTINGS, NOT A QUALIFIED STRENGTH PROFILE
+Select the actual printer, 0.4 mm nozzle and actual filament. For the current
+PLA setup, use 0.20 mm layers, 5 perimeter walls, 5 top/bottom layers and
+approximately 40% gyroid infill as a starting point for the arm/cap.
+Keep scale at 100%. Do not scale the arm to fix servo fit: that changes bolt
+positions, horn fit and overall dimensions. Confirm object sizes before slicing.
+Use clean plate/material settings matched to the real build plate.
+Cap: the flat face is already down. Inspect the underside contour and hole
+formation in Preview; supports are normally unnecessary for the small cap
+contours in this orientation, but inspect the actual sliced result.
+Arm: closed back panel already down; open front faces up. Inspect horizontal
+holes, internal ledges and mounting boss for unsupported islands. Enable supports
+where the slicer identifies a genuine unsupported region; do not blindly approve
+a floating-cantilever warning. Keep support removable from the open cavity.
+Optional shims: use 0.20 mm first/later layers so the supplied thicknesses are
+nominally 1, 2 and 3 layers. Inspect Preview to ensure each strip is generated.
+Thin strips are fit coupons; remove them carefully after the plate cools.
+Check wall/boss fusion, layer adhesion and hole dimensions after printing. No
+structural/load-bearing performance is established by these settings alone.
+
+SNUG SERVO FIT - TEST FIRST WITH POWER OFF
+There is a nominal 0.30 mm cap-to-servo gap in the CAD. The unmodified cap is a
+retaining lid, not a guaranteed preloaded clamp. The actual printed pocket's
+side clearance was described only as 'moves a little', not measured.
+Test the cap and obtain the correct metal hardware before printing the long
+arm if the retaining arrangement needs proving first.
+For side play, try the THINNEST shim that slides between a flat servo-body
+surface and its pocket wall by hand. Use paired shims where appropriate to
+keep the servo centered. Do not stack all samples or force an interference fit.
+Do not cover ports, the output spline, case screws or necessary clearances.
+The thin strips are TEMPORARY FIT TESTS. Do not operate with loose strips that
+can slip out. Identify the needed thickness and securely capture a final shim
+before operation. If the servo can still lift/rock with the cap installed, report
+the actual remaining gap before changing the cap's contact surface or adding
+preload. Do not bend/distort the servo case by tightening harder.
+Insert the four cap bolts through the cap/crossbar, use the modeled underside
+nut locations, and tighten gradually/evenly with hand tools. Do not crush the
+plastic, strip nut pockets or use powered motion before the servo is secure.
+Confirm wire access and that the cap does not obstruct the moving horn/arm.
+
+ARM / HORN
+Use the previously discussed M3 x 10 screws only at the horn mounting holes.
+The arm boss is 7.5 mm thick. With a 2 mm directly threaded horn and no washer,
+the nominal screw tip protrudes 0.5 mm behind the horn. Check gently that it
+does not bottom out or touch the real servo before tightening.
+
+VALIDATION AND LIMITS
+Native STEP solids and exported meshes were checked valid/closed. STL winding,
+edge closure, dimensions and volume match the source within mesh tolerance.
+The right arm and cap shapes match the source exactly apart from rigid rotation.
+No fit, strength, print temperature, shim retention or installed hardware trial
+was performed. The full assembly's other earlier qualification limits remain.
+
+Metal-fastener design background:
+https://formlabs.com/blog/adding-screw-threads-3d-printed-parts/

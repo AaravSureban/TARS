@@ -1,0 +1,36 @@
+# Local only: old files, vendor datasheets and course files
+/archive/
+/datasheets/
+/submission/
+/firmware/history/
+/firmware/main_cleaned.c
+/docs/*
+!/docs/report/
+/mechanical/cad/older_versions/
+
+# Superseded parts lists and checks
+/hardware/bom/TARS_Revision3_current_parts.csv
+/hardware/bom/TARS_parts.xlsx
+/hardware/bom/purchasing_BOM.csv
+/hardware/bom/selected_board_parts.csv
+/hardware/checks/current_netlist*.xml
+/hardware/checks/*_2026-10-21.json
+
+# STM32CubeIDE build output
+/firmware/tars/Debug/
+/firmware/tars/Release/
+
+# KiCad local files
+*.kicad_prl
+fp-info-cache
+*-backups/
+*.lck
+~*
+
+# LaTeX and Python output
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+__pycache__/
